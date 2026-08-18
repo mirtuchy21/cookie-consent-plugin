@@ -1,0 +1,59 @@
+/*
+  Reference only — NOT loaded by the script, NOT part of /dist.
+  Copy whatever you like into Webflow's style panel or Framer's own CSS
+  as a starting point. The framework itself never ships or imports CSS.
+*/
+
+:root {
+  --cc-bg: #ffffff;
+  --cc-fg: #111111;
+  --cc-accent: #6d28d9;
+  --cc-radius: 12px;
+  --cc-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+[data-cc='banner'],
+[data-cc='modal'] {
+  display: none;
+}
+
+[data-cc='banner'].is-cc-visible,
+[data-cc='modal'].is-cc-visible {
+  display: flex;
+}
+
+[data-cc='banner'] {
+  position: fixed;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  max-width: 420px;
+  background: var(--cc-bg);
+  color: var(--cc-fg);
+  border-radius: var(--cc-radius);
+  box-shadow: var(--cc-shadow);
+  padding: 20px;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 9999;
+}
+
+[data-cc='modal'] {
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 10000;
+}
+
+[data-cc='open-preferences'] {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--cc-accent);
+  z-index: 9998;
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Cookie Consent Framework — smoke test</title>
+<!-- Reference styles only, for THIS test harness — never shipped/loaded by the script itself -->
+<link rel="stylesheet" href="reference-styles.css" />
+<style>
+  body { font-family: system-ui, sans-serif; padding: 40px; max-width: 640px; margin: 0 auto; }
+  button { cursor: pointer; padding: 8px 14px; margin: 4px 4px 4px 0; }
+  #log { white-space: pre-wrap; background: #f5f5f5; padding: 12px; margin-top: 24px; font-size: 12px; max-height: 240px; overflow: auto; }
+</style>
+</head>
+<body>
+  <h1>Cookie Consent Framework — smoke test</h1>
+  <p>Consent status: <span id="status">unknown</span></p>
+  <button id="reset">Reset consent (localStorage + cookie)</button>
+  <button id="show-log">Refresh events log</button>
+
+  <!-- Blocked scripts (autoblocking pattern) -->
+  <script type="text/plain" data-category="analytics" data-name="fake-ga">
+    window.__analyticsLoaded = true;
+    console.log('%c[test] analytics script executed', 'color:green');
+  </script>
+  <script type="text/plain" data-category="marketing" data-name="fake-pixel">
+    window.__marketingLoaded = true;
+    console.log('%c[test] marketing script executed', 'color:green');
+  </script>
+
+  <div id="banner" data-cc="banner">
+    <p>We use cookies. <a href="#" data-cc="open-preferences">Manage preferences</a></p>
+    <button data-cc="allow-all">Accept all</button>
+    <button data-cc="deny-all">Reject all</button>
+  </div>
+
+  <div id="modal" data-cc="modal">
+    <h2>Cookie preferences</h2>
+    <button data-cc="close-modal" aria-label="Close">Close ✕</button>
+
+    <label><input type="checkbox" data-cc-category="necessary" checked disabled /> Necessary</label><br />
+    <label><input type="checkbox" data-cc-category="preferences" /> Preferences</label><br />
+    <label><input type="checkbox" data-cc-category="analytics" /> Analytics</label><br />
+    <label><input type="checkbox" data-cc-category="marketing" /> Marketing</label><br />
+
+    <button data-cc="allow-selected">Save preferences</button>
+    <button data-cc="allow-all">Accept all</button>
+  </div>
+
+  <button data-cc="open-preferences" title="Cookie preferences">🍪</button>
+
+  <div id="log"></div>
+
+<script>
+  window.CookieConsentConfig = {
+    mode: 'opt-in',
+    revision: 1,
+    expiration: 6,
+    categories: {
+      necessary:   { readOnly: true },
+      preferences: { enabled: false },
+      analytics: { enabled: false, consentModeFields: ['analytics_storage'] },
+      marketing: { enabled: false, consentModeFields: ['ad_storage', 'ad_user_data', 'ad_personalization'] },
+    },
+    consentMode: {
+      enabled: true,
+      integration: 'both',
+      defaults: { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' },
+    },
+    gpc: { respect: true, categoryToDeny: 'marketing' },
+    logging: { endpoint: null },
+    locale: { default: 'es', autoDetect: 'html', strings: { es: {}, en: {} } },
+    debug: true,
+  };
+
+  // Minimal gtag stub so consent-mode logging shows "gtag also called" path
+  window.gtag = function () { console.log('%c[test] window.gtag called', 'color:blue', arguments); };
+</script>
+
+<!-- vanilla-cookieconsent engine (local copy for offline testing) -->
+<script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
+<!-- Our adapter layer -->
+<script src="../dist/cookie-consent.min.js"></script>
+
+<script>
+  function refreshStatus() {
+    document.getElementById('status').textContent = window.CookieConsent && window.CookieConsent.validConsent()
+      ? 'valid consent: ' + JSON.stringify(window.CookieConsent.getUserPreferences().acceptedCategories)
+      : 'no consent yet';
+  }
+  document.addEventListener('cc:consent-updated', refreshStatus);
+  document.getElementById('reset').addEventListener('click', () => {
+    window.CookieConsent.reset(true);
+    location.reload();
+  });
+  setTimeout(refreshStatus, 500);
+</script>
+</body>
+</html>

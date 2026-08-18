@@ -1,0 +1,15 @@
+{
+  "name": "cookie-consent-framework",
+  "version": "0.1.0",
+  "description": "Headless cookie consent layer for Webflow/Framer, built on vanilla-cookieconsent (orestbida). No CSS/HTML injected — all UI lives in the host platform.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/cookie-consent.min.js",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

@@ -1,0 +1,131 @@
+<!--
+  Cookie Consent Framework — Webflow install snippet
+  ---------------------------------------------------
+  1) Paste the CONFIG block + the two <script> tags into
+     Site Settings → Custom Code → HEAD Code (not Footer), with no
+     defer/async, in the exact order below.
+  2) In the Designer, add the data-cc / data-cc-category attributes below
+     (via the "Custom Attributes" panel) to your own banner/modal/buttons —
+     this file just shows the contract, it is not meant to be pasted as HTML.
+  3) If you use GTM, its snippet goes AFTER this block (still in Head Code) —
+     Consent Mode defaults must already be in dataLayer before GTM initializes.
+     Never wrap the GTM container script itself in type="text/plain"; only
+     individual third-party scripts you load outside GTM use that pattern.
+     See README.md → "Integración con Google Tag Manager" for the full example.
+-->
+
+<!-- 1. Your per-site configuration -->
+<script>
+  window.CookieConsentConfig = {
+    mode: 'opt-in',
+    revision: 1,
+    expiration: 6,
+
+    categories: {
+      necessary:   { readOnly: true },
+      preferences: { enabled: false },
+      analytics: {
+        enabled: false,
+        consentModeFields: ['analytics_storage'],
+        services: { ga4: {}, hotjar: {} },
+      },
+      marketing: {
+        enabled: false,
+        consentModeFields: ['ad_storage', 'ad_user_data', 'ad_personalization'],
+        services: { metaPixel: {}, googleAds: {}, linkedinInsight: {} },
+      },
+    },
+
+    consentMode: {
+      enabled: true,
+      integration: 'both',
+      defaults: {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+      },
+    },
+
+    gpc: { respect: true, categoryToDeny: 'marketing' },
+
+    logging: { endpoint: null },
+
+    locale: {
+      default: 'es',
+      autoDetect: 'html',
+      strings: {
+        es: { openPreferences: 'Abrir preferencias de cookies', closeModal: 'Cerrar' },
+        en: { openPreferences: 'Open cookie preferences', closeModal: 'Close' },
+      },
+    },
+
+    debug: false,
+  };
+</script>
+
+<!-- 2. vanilla-cookieconsent engine (pin a version tag, never @latest) -->
+<script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
+
+<!-- 3. Your adapter layer (pin your own repo's release tag) -->
+<script src="https://cdn.jsdelivr.net/gh/YOUR_GH_USER/cookie-consent-framework@v0.1.0/dist/cookie-consent.min.js"></script>
+
+<!-- 4. OPTIONAL — only if this site uses GTM. Must come AFTER step 3. -->
+<!--
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
+-->
+<!-- Plus the usual <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" ...>
+     right after <body>, and "Additional Consent Checks" configured per-tag inside GTM. -->
+
+<!--
+  ============================================================
+  Attribute contract reference — build this markup visually in
+  the Webflow Designer, then attach these as Custom Attributes.
+  ============================================================
+
+  <div data-cc="banner">
+    ... your designed banner ...
+    <button data-cc="allow-all">Accept all</button>
+    <button data-cc="deny-all">Reject all</button>
+    <a data-cc="open-preferences">Manage preferences</a>
+  </div>
+
+  <div data-cc="modal">
+    <button data-cc="close-modal" aria-label="Close">×</button>
+
+    <label>
+      <input type="checkbox" data-cc-category="necessary" checked disabled>
+      Necessary
+    </label>
+    <label>
+      <input type="checkbox" data-cc-category="preferences">
+      Preferences
+    </label>
+    <label>
+      <input type="checkbox" data-cc-category="analytics">
+      Analytics
+    </label>
+    <label>
+      <input type="checkbox" data-cc-category="marketing">
+      Marketing
+    </label>
+
+    <button data-cc="allow-selected">Save preferences</button>
+    <button data-cc="allow-all">Accept all</button>
+  </div>
+
+  <!-- Anywhere on the site (e.g. footer link, floating button) -->
+  <button data-cc="open-preferences" aria-label="Cookie preferences">🍪</button>
+
+  Blocked third-party scripts (autoblocking pattern, native to vanilla-cookieconsent):
+
+  <script type="text/plain" data-category="analytics" src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
+
+  <script type="text/plain" data-category="marketing">
+    !function(f,b,e,v,n,t,s){...fbq init...}
+  </script>
+-->
