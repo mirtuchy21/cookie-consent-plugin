@@ -29,7 +29,7 @@ Un único bloque para copiar/pegar (config + 2 `<script>` tags) — ver [`exampl
 ```html
 <script>window.CookieConsentConfig = { /* ... */ };</script>
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/TU_USUARIO/cookie-consent-framework@v0.1.0/dist/cookie-consent.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.1.0/dist/cookie-consent.min.js"></script>
 ```
 
 Siempre apunta a un tag/release (`@v0.1.0`), nunca a `@latest` — evita romper producción con cambios futuros.

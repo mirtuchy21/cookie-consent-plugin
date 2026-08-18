@@ -1,5 +1,5 @@
 {
-  "name": "cookie-consent-framework",
+  "name": "cookie-consent-plugin",
   "version": "0.1.0",
   "description": "Headless cookie consent layer for Webflow/Framer, built on vanilla-cookieconsent (orestbida). No CSS/HTML injected — all UI lives in the host platform.",
   "license": "MIT",
