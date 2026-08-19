@@ -7,11 +7,10 @@ Capa propia, headless, de gestión de consentimiento de cookies para sitios Webf
 ## Instalación en Webflow (< 5 min)
 
 1. Diseña tu banner y modal de preferencias normalmente en el Designer.
-2. En el panel **Custom Attributes** de cada elemento, agrega los atributos del [contrato](#contrato-de-atributos) (`data-cc="banner"`, `data-cc="allow-all"`, `data-cc-category="analytics"`, etc.).
-3. Ve a **Site Settings → Custom Code → Head Code** (no Footer) y pega el bloque de instalación completo de [`examples/webflow.html`](examples/webflow.html): tu objeto `window.CookieConsentConfig`, el `<script>` de vanilla-cookieconsent y el `<script>` de este framework — en ese orden, **sin `defer`/`async`**, y **antes** que el snippet de Google Tag Manager si usás GTM (ver [Integración con Google Tag Manager](#integración-con-google-tag-manager)).
-4. Edita `CookieConsentConfig` con tus IDs de GA4/GTM/Meta Pixel, categorías activas e idiomas del proyecto.
-5. Para bloquear scripts de terceros hasta obtener consentimiento, cambia su `type="text/javascript"` por `type="text/plain" data-category="analytics"` (o `marketing`, etc.) — ver ejemplo abajo.
-6. Publica. La visibilidad del banner/modal la controla la clase `is-cc-visible` que el script agrega/quita — defínela en Webflow como una combo-class con la regla de `display`.
+2. En el panel **Custom Attributes** de cada elemento, agrega los atributos del [contrato](#contrato-de-atributos) (`data-cc="banner"`, `data-cc="allow-all"`, `data-cc-category="analytics"`, etc.). No hay objeto de configuración en JS: las categorías se descubren automáticamente a partir de los `data-cc-category` que uses en el HTML.
+3. Ve a **Site Settings → Custom Code → Head Code** (no Footer) y pega el bloque de instalación completo de [`examples/webflow.html`](examples/webflow.html): el `<script>` de vanilla-cookieconsent y el `<script>` de este framework (con tus ajustes como atributos, ver [tabla de atributos de configuración](#atributos-de-configuración)) — en ese orden, **sin `defer`/`async`**, y **antes** que el snippet de Google Tag Manager si usás GTM (ver [Integración con Google Tag Manager](#integración-con-google-tag-manager)).
+4. Para bloquear scripts de terceros hasta obtener consentimiento, cambia su `type="text/javascript"` por `type="text/plain" data-category="analytics"` (o `marketing`, etc.) — ver ejemplo abajo.
+5. Publica. La visibilidad del banner/modal la controla la clase `is-cc-visible` que el script agrega/quita — defínela en Webflow como una combo-class con la regla de `display`.
 
 ## Instalación en Framer (< 5 min)
 
@@ -24,15 +23,19 @@ Alternativa sin wrappers: un Code Override por capa que setea el atributo en `on
 
 ## Snippet de instalación
 
-Un único bloque para copiar/pegar (config + 2 `<script>` tags) — ver [`examples/webflow.html`](examples/webflow.html) completo. Los dos `<script>` cuentan como "una sola instalación": uno carga el motor (`vanilla-cookieconsent`, pineado a una versión), el otro tu capa propia (pineada a un release de este repo).
+Dos `<script>` tags, sin objeto de configuración en JS aparte — ver [`examples/webflow.html`](examples/webflow.html) completo. Uno carga el motor (`vanilla-cookieconsent`, pineado a una versión), el otro tu capa propia (pineada a un release de este repo), con todos los ajustes como atributos `data-cc-*` sobre ese mismo tag.
 
 ```html
-<script>window.CookieConsentConfig = { /* ... */ };</script>
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.1.0/dist/cookie-consent.min.js"></script>
+<script
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.0/dist/cookie-consent.min.js"
+  data-cc-mode="opt-in"
+></script>
 ```
 
-Siempre apunta a un tag/release (`@v0.1.0`), nunca a `@latest` — evita romper producción con cambios futuros.
+Con solo `data-cc-mode="opt-in"` (o directamente sin atributos, ya que es el default) alcanza para el caso GDPR estándar — el resto de los atributos son opcionales, ver [tabla de configuración](#atributos-de-configuración).
+
+Siempre apunta a un tag/release (`@v0.2.0`), nunca a `@latest` — evita romper producción con cambios futuros.
 
 **Sin `defer`/`async`, y en el `<head>`, en ese orden exacto.** Los defaults de Consent Mode v2 (`ad_storage: denied`, etc.) se escriben en `dataLayer` de forma síncrona apenas corre este bloque — si lo ponés en Footer Code o con `defer`, el navegador puede ejecutar el snippet de GTM (que suele ir en Head Code, sin defer) antes que este, y GTM arrancaría sin los defaults aplicados. La parte que sí depende del HTML de tu banner/modal (buscar los `data-cc`) espera automáticamente a que el DOM esté listo — no hace falta que esperes vos por eso.
 
@@ -47,9 +50,12 @@ Siempre apunta a un tag/release (`@v0.1.0`), nunca a `@latest` — evita romper 
 | `data-cc="allow-selected"` | Botón "Guardar preferencias" (dentro del modal) | Lee los `data-cc-category` marcados y guarda solo esos |
 | `data-cc="open-preferences"` | Cualquier trigger (banner, botón flotante, footer) | Abre el modal |
 | `data-cc="close-modal"` | Botón cerrar del modal | Cierra el modal sin modificar el consentimiento guardado |
-| `data-cc-category="analytics"` (o `marketing`, `preferences`, `necessary`) | Checkbox/switch dentro del modal | Refleja el estado guardado al abrir; su valor se lee al guardar |
+| `data-cc-category="analytics"` (o el nombre que quieras — `marketing`, `preferences`, `necessary`, o uno propio) | Checkbox/switch dentro del modal | Registra la categoría (el script la descubre así, no hay que declararla en JS), refleja el estado guardado al abrir, y su valor se lee al guardar |
+| `data-cc-consent-fields="ad_storage,ad_user_data"` | Mismo elemento que `data-cc-category` | Solo para categorías con nombre propio: qué campos de Consent Mode v2 controla. `analytics` y `marketing` ya traen mapeo por defecto, no lo necesitan. |
 
 Mecánica de visibilidad: el script solo agrega/quita la clase `is-cc-visible` sobre `data-cc="banner"`/`data-cc="modal"` — nunca aplica `display` por sí mismo. También dispara eventos en `document`: `cc:show`, `cc:hide`, `cc:consent-updated`.
+
+`necessary` es una categoría especial: siempre existe (aunque no le pongas un checkbox), siempre está activa y no es desactivable — no hace falta declararla en ningún lado.
 
 ## Bloqueo de scripts de terceros
 
@@ -68,27 +74,21 @@ Mecánica de visibilidad: el script solo agrega/quita la clase `is-cc-visible` s
 </script>
 ```
 
-## `window.CookieConsentConfig`
+## Atributos de configuración
 
-| Opción | Tipo | Descripción |
-|---|---|---|
-| `mode` | `'opt-in' \| 'opt-out'` | `opt-in` para GDPR/PECR/LGPD (nada corre hasta consentir). `opt-out` solo si tu caso de uso lo permite. |
-| `revision` | `number` | Subir fuerza re-consentimiento (ej. al cambiar la política de cookies). |
-| `expiration` | `number` (meses) | Vigencia del consentimiento antes de volver a preguntar. |
-| `categories.<nombre>.readOnly` | `boolean` | Categoría siempre activa, no desactivable (usar en `necessary`). |
-| `categories.<nombre>.enabled` | `boolean` | Estado por defecto antes de cualquier consentimiento. |
-| `categories.<nombre>.consentModeFields` | `string[]` | Campos de Consent Mode v2 que esta categoría controla. |
-| `categories.<nombre>.services` | `object` | Servicios individuales dentro de la categoría (GA4, Hotjar, etc.). |
-| `consentMode.enabled` | `boolean` | Activa la integración con Google Consent Mode v2. |
-| `consentMode.integration` | `'gtm' \| 'gtag' \| 'both'` | Vía de envío del consent update. |
-| `consentMode.defaults` | `object` | Estado por defecto (`denied`) antes de cualquier interacción. |
-| `gpc.respect` | `boolean` | Si `true`, honra la señal Global Privacy Control / Do Not Sell. |
-| `gpc.categoryToDeny` | `string` | Categoría que se deniega automáticamente cuando se detecta GPC. |
-| `logging.endpoint` | `string \| null` | URL propia opcional para enviar el log de consentimiento. localStorage siempre está activo. |
-| `locale.default` | `string` | Idioma por defecto. |
-| `locale.autoDetect` | `'html' \| 'browser' \| false` | Cómo detectar el idioma activo. |
-| `locale.strings` | `object` | Diccionario **solo de accesibilidad** (aria-labels) por idioma — el texto visible del banner/modal se traduce en Webflow/Framer, no aquí. |
-| `debug` | `boolean` | Activa logging detallado por consola (ver [Debug Mode](#debug-mode)). |
+Todos los ajustes globales van como atributos sobre el mismo `<script>` que carga `cookie-consent.min.js` — no existe un objeto de configuración en JS. Todos son opcionales; si los omitís, se usa el default.
+
+| Atributo | Tipo / valores | Default | Descripción |
+|---|---|---|---|
+| `data-cc-mode` | `'opt-in' \| 'opt-out'` | `opt-in` | `opt-in` para GDPR/PECR/LGPD (nada corre hasta consentir). `opt-out` solo si tu caso de uso lo permite — pre-activa todas las categorías no necesarias. |
+| `data-cc-revision` | `number` | `0` | Subir fuerza re-consentimiento (ej. al cambiar la política de cookies). |
+| `data-cc-expiration` | `number` (meses) | `6` | Vigencia del consentimiento antes de volver a preguntar. |
+| `data-cc-consent-mode` | `'gtm' \| 'gtag' \| 'both' \| 'off'` | `both` | Vía de envío del consent update a Google Consent Mode v2, o `off` para desactivarlo. Los defaults (`denied`) y el mapeo de campos por categoría (`analytics` → `analytics_storage`; `marketing` → `ad_storage`/`ad_user_data`/`ad_personalization`) vienen incluidos — para categorías con nombre propio, agregá `data-cc-consent-fields` en el checkbox (ver [contrato de atributos](#contrato-de-atributos)). |
+| `data-cc-gpc-deny` | nombre de categoría, o `'off'` | `marketing` | Categoría que se deniega automáticamente cuando se detecta la señal Global Privacy Control / Do Not Sell. `off` desactiva el chequeo de GPC. |
+| `data-cc-logging-endpoint` | `string` (URL) | *(ninguno)* | URL propia opcional para enviar el log de consentimiento. localStorage siempre está activo, con o sin este atributo. |
+| `data-cc-debug` | `'true' \| 'false'` | `false` | Activa logging detallado por consola (ver [Debug Mode](#debug-mode)). |
+
+No hay configuración de idioma: el framework es headless y no traduce texto visible (eso vive en Webflow/Framer), así que no necesita saber en qué idioma está el sitio. Si el proyecto es multi-idioma, usá la localización nativa de Webflow — el script funciona igual en cualquier versión del sitio.
 
 ## Google Consent Mode v2
 
@@ -96,12 +96,12 @@ El script aplica los `defaults` (`denied`) antes de cualquier tag, y traduce cad
 
 ## Integración con Google Tag Manager
 
-Con `consentMode.integration: 'gtm'` (o `'both'`), este framework se encarga de la parte de **señalización** (defaults + updates en `dataLayer`). El contenedor de GTM y las etiquetas dentro de él son responsabilidad tuya, en dos lugares distintos:
+Con `data-cc-consent-mode="gtm"` (o `"both"`, el default), este framework se encarga de la parte de **señalización** (defaults + updates en `dataLayer`). El contenedor de GTM y las etiquetas dentro de él son responsabilidad tuya, en dos lugares distintos:
 
 1. **Orden del snippet de GTM**: pegalo en Head Code, **después** de nuestro bloque de instalación (ver sección anterior). Así los defaults ya están en `dataLayer` cuando GTM arranca.
 
    ```html
-   <!-- 1) CookieConsentConfig + vanilla-cookieconsent + cookie-consent.min.js (ver arriba) -->
+   <!-- 1) vanilla-cookieconsent + cookie-consent.min.js con sus atributos data-cc-* (ver arriba) -->
 
    <!-- 2) Recién ahora el snippet estándar de GTM -->
    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -120,16 +120,30 @@ Si el sitio **no usa GTM** y carga GA4/Meta Pixel directo en el `<head>`/Custom 
 
 ## Debug Mode
 
-Actívalo con `CookieConsentConfig.debug = true`. Todo el output va por `console.group`/`console.table`, nunca al DOM (se mantiene el principio headless incluso en desarrollo). Cubre: inicialización, escaneo de atributos `data-cc`/`data-cc-category` (con warnings de atributos mal escritos o categorías inexistentes), consentimiento previo cargado, cada cambio de estado, el payload exacto enviado a Consent Mode, detección de GPC, y confirmación de escritura del log.
+Actívalo con `data-cc-debug="true"` en el `<script>`. Todo el output va por `console.group`/`console.table`, nunca al DOM (se mantiene el principio headless incluso en desarrollo). Cubre: inicialización, escaneo de atributos `data-cc`/`data-cc-category` (con warnings de atributos mal escritos), consentimiento previo cargado, cada cambio de estado, el payload exacto enviado a Consent Mode, detección de GPC, y confirmación de escritura del log.
 
 ## Cumplimiento normativo — qué configurar por región
 
-| Normativa | `mode` | Notas |
-|---|---|---|
-| **GDPR / ePrivacy (UE)** | `opt-in` | Opt-in explícito, nada pre-marcado, granularidad por categoría, igual de fácil rechazar que aceptar (usa `deny-all` con el mismo peso visual que `allow-all` en tu diseño), acceso permanente vía `open-preferences`, log de consentimiento activo. |
-| **UK GDPR / PECR** | `opt-in` | Mismos requisitos que GDPR. |
-| **CCPA / CPRA (California)** | `opt-in` u `opt-out` según tu modelo de negocio | Activa `gpc.respect: true` para honrar la señal Global Privacy Control como "Do Not Sell or Share". |
-| **LGPD (Brasil) y otras leyes LATAM** | `opt-in` | Mismo modelo que GDPR; usa `locale` para adaptar el idioma sin cambiar la lógica de categorías. |
+> Esto es guía de ingeniería (qué atributos configurar y por qué), no asesoría legal. Para casos límite o jurisdicciones no cubiertas acá, confirmá con asesoría legal local.
+
+| Región / país | Normativa aplicable | `data-cc-mode` recomendado | Otros atributos relevantes | Notas |
+|---|---|---|---|---|
+| **Unión Europea** (todos los estados miembro) | GDPR + ePrivacy | `opt-in` | `data-cc-gpc-deny="marketing"` (default, no obligatorio pero no molesta) | Cobertura completa: opt-in explícito, nada pre-marcado, granularidad por categoría, `deny-all` con el mismo peso visual que `allow-all`, `open-preferences` siempre accesible, log de consentimiento activo. |
+| **Reino Unido** | UK GDPR + PECR | `opt-in` | mismo que GDPR | Requisitos equivalentes a GDPR post-Brexit. |
+| **Brasil** | LGPD | `opt-in` | mismo que GDPR | Modelo equivalente a GDPR/ePrivacy. |
+| **Resto de LATAM** (Argentina, México, Colombia, Chile, Perú, etc.) | Leyes de protección de datos locales, varían por país | `opt-in` | mismo que GDPR | La mayoría no exige opt-in explícito con el mismo nivel de rigurosidad que GDPR/LGPD (ej. Argentina no lo exige legalmente hoy), pero aplicar opt-in igual no genera conflicto y deja el sitio preparado si la normativa local se endurece. |
+| **Estados Unidos — California** | CCPA / CPRA | `opt-in` (default, más estricto de lo requerido) — `opt-out` es válido si el sitio apunta específicamente al modelo CCPA | `data-cc-gpc-deny="marketing"` (clave: CCPA/CPRA obliga a honrar la señal Global Privacy Control como "Do Not Sell/Share") | CCPA es fundamentalmente un modelo opt-out ("no vendas/compartas mis datos"), no opt-in. El default `opt-in` del framework lo satisface igual (es más estricto de lo exigido), así que sirve como default único aunque el sitio también reciba tráfico de otras regiones. |
+| **Estados Unidos — resto de estados** (sin ley estatal de privacidad aplicable) | Ninguna | `opt-in` (default) | — | No es requisito legal, pero mantiene una única configuración simple si el sitio tiene tráfico mixto. |
+| **País no listado / normativa desconocida** | — | `opt-in` | mismo que GDPR | Ante la duda, aplicar el estándar más estricto (GDPR-style) es la opción segura por defecto. |
+
+**Escenarios frecuentes:**
+
+- **Tu sitio recibe tráfico de varias regiones a la vez** (ej. UE + EEUU + LATAM en el mismo dominio Webflow): el framework configura el modo una sola vez por sitio, a nivel del `<script>` — no hay geolocalización de IP en tiempo real. La recomendación práctica es configurar para la normativa más estricta de tu mezcla real de tráfico (generalmente GDPR-style `opt-in`). Si necesitás reglas realmente distintas por visitante, eso requiere un loader externo basado en geolocalización por IP a nivel de edge/CDN que decida qué atributos inyectar — está fuera del alcance de este framework, que es intencionalmente headless y sin esa lógica.
+- **Configuraste `data-cc-gpc-deny="marketing"` pero no pasa nada cuando se detecta GPC**: es casi siempre porque ninguna categoría en tu markup usa literalmente `data-cc-category="marketing"` (nombre distinto, typo, o la categoría no existe en ese banner/modal) — sin match, el chequeo de GPC es un no-op silencioso. Verificá el nombre exacto antes de asumir que el mecanismo falla.
+- **No sabés de qué países son tus visitantes al momento de instalar** (típico al armar un sitio nuevo para un cliente): usá el default `opt-in` — es la opción segura que cubre el escenario más exigente sin necesitar ese dato.
+- **El cliente opera en un país/normativa que no está en la tabla de arriba**: aplicá la misma lógica de fallback (`opt-in`, estilo GDPR) y confirmá con asesoría legal para esa jurisdicción puntual — esta tabla es guía de ingeniería, no reemplaza asesoría legal específica.
+
+Para una calculadora interactiva que arma el snippet exacto según región/normativa, ver [`examples/compliance-wizard.html`](examples/compliance-wizard.html).
 
 Este framework provee los mecanismos (opt-in real, bloqueo de scripts, GPC, log, expiración/revisión); la redacción legal de las políticas y el copy del banner siguen siendo responsabilidad de cada proyecto/cliente.
 
@@ -140,13 +154,15 @@ Causa casi siempre: una extensión de bloqueo de anuncios/trackers (AdBlock, uBl
 
 Para descartarlo al debuggear: probá en una ventana de incógnito sin extensiones, o desactivá el bloqueador para el dominio y volvé a probar. En producción, esto puede afectar a una porción de tus visitantes reales (los que ya bloquean cookies de todos modos) — no hay forma de evitarlo desde el script, es una decisión del navegador/usuario.
 
+**"El consentimiento no persiste al recargar" — pero solo al testear con Playwright/Puppeteer/Selenium, nunca en un navegador real.**
+`vanilla-cookieconsent` trae `hideFromBots: true` por defecto: si detecta `navigator.webdriver === true` (el flag que todo navegador controlado por automatización expone), descarta el consentimiento guardado aunque la cookie esté bien escrita. No es un bug del framework ni de la librería — es intencional, para que bots/crawlers no generen consentimientos falsos. Si necesitás testear la persistencia con Playwright, enmascará el flag antes de navegar: `page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))`.
+
 ## Estructura del repo
 
 ```
 /src        Código fuente de la capa propia (headless)
 /dist       Build minificado (dist/cookie-consent.min.js), servido vía jsDelivr
-/locales    Diccionarios de accesibilidad por idioma
-/examples   Snippet de Webflow + Code Components de Framer + estilos de referencia
+/examples   Snippet de Webflow + Code Components de Framer + estilos de referencia + asistente de cumplimiento (compliance-wizard.html)
 ```
 
 ## Desarrollo

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Cookie Consent Framework — asistente de cumplimiento normativo</title>
+<style>
+  body { font-family: system-ui, sans-serif; padding: 40px; max-width: 760px; margin: 0 auto; line-height: 1.5; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 32px; }
+  .disclaimer { background: #fff3cd; border: 1px solid #e6c200; padding: 12px 16px; border-radius: 4px; font-size: 0.9rem; margin-bottom: 24px; }
+  label { display: block; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+  select { font-size: 1rem; padding: 6px 8px; width: 100%; max-width: 420px; }
+  .examples { color: #666; font-size: 0.85rem; margin-top: 4px; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .checkbox-row label { font-weight: 400; margin: 0; }
+  .checkbox-row[hidden] { display: none; }
+  #output { background: #f5f5f5; border-radius: 6px; padding: 16px 20px; margin-top: 24px; }
+  #output table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.9rem; }
+  #output td { padding: 4px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  #output td:first-child { font-family: ui-monospace, monospace; white-space: nowrap; color: #7c3aed; }
+  pre { background: #1e1e1e; color: #d4d4d4; padding: 14px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+  button { cursor: pointer; padding: 8px 14px; margin-top: 8px; }
+  details { margin-bottom: 10px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 4px; padding: 8px 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 4px; }
+  ul.arch { padding-left: 20px; }
+</style>
+</head>
+<body>
+  <h1>Cookie Consent Framework — asistente de cumplimiento normativo</h1>
+
+  <div class="disclaimer">
+    Esta herramienta da guía de ingeniería (qué atributos <code>data-cc-*</code> configurar) — no reemplaza asesoría legal para tu jurisdicción específica.
+  </div>
+
+  <label for="region">1. Región / país del visitante</label>
+  <select id="region"></select>
+  <p class="examples" id="region-examples"></p>
+
+  <label for="regulation-override">2. Forzar una normativa específica (opcional)</label>
+  <select id="regulation-override">
+    <option value="">— usar la recomendada por la región —</option>
+  </select>
+
+  <div class="checkbox-row" id="ccpa-strict-row" hidden>
+    <input type="checkbox" id="ccpa-strict" />
+    <label for="ccpa-strict">Este sitio apunta específicamente al modelo CCPA (usar <code>opt-out</code> en vez de <code>opt-in</code>)</label>
+  </div>
+
+  <div id="output"></div>
+
+  <h2>Arquitectura</h2>
+  <ul class="arch">
+    <li>Esta es una decisión <strong>estática por sitio</strong> (un único <code>&lt;script&gt;</code> con sus atributos), no detección en tiempo real por visitante — no hay geolocalización de IP.</li>
+    <li>Las categorías (<code>data-cc-category="..."</code>) que existan en tu markup son las que el script descubre — no hay lista declarada en JS.</li>
+    <li><code>necessary</code> es implícita: siempre existe, siempre activa, no hace falta declararla.</li>
+    <li><code>analytics</code> y <code>marketing</code> ya traen mapeo a Consent Mode v2 (<code>analytics_storage</code>; <code>ad_storage</code>/<code>ad_user_data</code>/<code>ad_personalization</code>) sin configuración extra; cualquier otro nombre de categoría necesita <code>data-cc-consent-fields="..."</code> en el mismo elemento que <code>data-cc-category</code>.</li>
+  </ul>
+
+  <h2>Escenarios frecuentes</h2>
+
+  <details>
+    <summary>Tu sitio recibe tráfico de varias regiones a la vez</summary>
+    <p>Ej. UE + EEUU + LATAM en el mismo dominio Webflow. El framework configura el modo una sola vez por sitio, a nivel del <code>&lt;script&gt;</code> — no hay geolocalización de IP en tiempo real. La recomendación práctica es configurar para la normativa más estricta de tu mezcla real de tráfico (generalmente GDPR-style <code>opt-in</code>). Si necesitás reglas realmente distintas por visitante, eso requiere un loader externo basado en geolocalización por IP a nivel de edge/CDN que decida qué atributos inyectar — está fuera del alcance de este framework, que es intencionalmente headless y sin esa lógica.</p>
+  </details>
+
+  <details>
+    <summary>Configuraste <code>data-cc-gpc-deny="marketing"</code> pero no pasa nada cuando se detecta GPC</summary>
+    <p>Es casi siempre porque ninguna categoría en tu markup usa literalmente <code>data-cc-category="marketing"</code> (nombre distinto, typo, o la categoría no existe en ese banner/modal) — sin match, el chequeo de GPC es un no-op silencioso. Verificá el nombre exacto antes de asumir que el mecanismo falla.</p>
+  </details>
+
+  <details>
+    <summary>No sabés de qué países son tus visitantes al momento de instalar</summary>
+    <p>Típico al armar un sitio nuevo para un cliente. Usá el default <code>opt-in</code> — es la opción segura que cubre el escenario más exigente sin necesitar ese dato.</p>
+  </details>
+
+  <details>
+    <summary>El cliente opera en un país/normativa que no está en el selector de arriba</summary>
+    <p>Aplicá la misma lógica de fallback (<code>opt-in</code>, estilo GDPR) y confirmá con asesoría legal para esa jurisdicción puntual — esta herramienta es guía de ingeniería, no reemplaza asesoría legal específica.</p>
+  </details>
+
+  <details>
+    <summary>¿Esta herramienta detecta el país real de cada visitante?</summary>
+    <p>No. Es un asistente de <strong>diseño</strong> para vos (el freelancer) — te ayuda a decidir cómo configurar el <code>&lt;script&gt;</code> una sola vez por sitio, antes de publicarlo. No corre en el sitio del cliente ni hace geolocalización.</p>
+  </details>
+
+<script>
+  // Curated regions — NOT an exhaustive country list. Each maps to a regulation id.
+  const REGIONS = [
+    { id: 'eu',       label: 'Unión Europea',                      examples: 'Alemania, Francia, España, Italia, Países Bajos, Irlanda, Polonia…', regulationId: 'gdpr' },
+    { id: 'uk',       label: 'Reino Unido',                        examples: '', regulationId: 'uk-gdpr' },
+    { id: 'br',       label: 'Brasil',                             examples: '', regulationId: 'lgpd' },
+    { id: 'latam',    label: 'Resto de LATAM',                     examples: 'Argentina, México, Colombia, Chile, Perú…', regulationId: 'latam' },
+    { id: 'us-ca',    label: 'Estados Unidos — California',        examples: '', regulationId: 'ccpa' },
+    { id: 'us-other', label: 'Estados Unidos — resto de estados',  examples: '', regulationId: 'us-none' },
+    { id: 'other',    label: 'Otro país / no estoy seguro',        examples: '', regulationId: 'unknown' },
+  ];
+
+  // Regulation → recommended data-cc-* config + reasoning.
+  // Every key here maps 1:1 to a real attribute read in src/index.js — no invented config.
+  const REGULATIONS = {
+    gdpr: {
+      label: 'GDPR / ePrivacy (UE)',
+      why: 'La Unión Europea exige consentimiento previo, explícito y granular antes de activar cookies no esenciales.',
+      mode: 'opt-in', modeNote: 'Obligatorio: nada corre hasta que el visitante acepta.',
+      gpcDeny: 'marketing', gpcNote: 'No es obligatorio bajo GDPR, pero no genera conflicto dejarlo activo.',
+      consentMode: 'both',
+      expirationMonths: 6, expirationNote: 'No hay un número legal fijo — 6 meses es un punto de partida razonable, ajustable por proyecto.',
+    },
+    'uk-gdpr': {
+      label: 'UK GDPR / PECR (Reino Unido)',
+      why: 'Mismos requisitos que GDPR tras el Brexit.',
+      mode: 'opt-in', modeNote: 'Igual que GDPR.',
+      gpcDeny: 'marketing', gpcNote: 'Igual que GDPR.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Igual que GDPR.',
+    },
+    lgpd: {
+      label: 'LGPD (Brasil)',
+      why: 'Modelo equivalente a GDPR/ePrivacy.',
+      mode: 'opt-in', modeNote: 'Igual que GDPR.',
+      gpcDeny: 'marketing', gpcNote: 'Igual que GDPR.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Igual que GDPR.',
+    },
+    latam: {
+      label: 'Otra ley de protección de datos LATAM',
+      why: 'La mayoría de las leyes LATAM (fuera de Brasil) no exige opt-in explícito con el mismo nivel de rigurosidad que GDPR/LGPD — por ejemplo, Argentina hoy no lo exige legalmente. Aplicar opt-in igual no genera conflicto.',
+      mode: 'opt-in', modeNote: 'No siempre obligatorio, pero es la opción segura y deja el sitio listo si la normativa local se endurece.',
+      gpcDeny: 'marketing', gpcNote: 'Opcional.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Sugerido, sin requisito legal específico conocido.',
+    },
+    ccpa: {
+      label: 'CCPA / CPRA (California)',
+      why: 'CCPA/CPRA es fundamentalmente un modelo opt-out ("no vendas/compartas mis datos"), no opt-in explícito.',
+      mode: 'opt-in', modeNote: 'El default opt-in del framework satisface CCPA igual (es más estricto de lo exigido) — sirve como único default si el sitio también recibe tráfico de otras regiones.',
+      modeAlt: 'opt-out', modeAltNote: 'Válido si tu sitio apunta específicamente al modelo CCPA y no necesitás cubrir GDPR/LGPD con el mismo snippet.',
+      gpcDeny: 'marketing', gpcNote: 'Clave para CCPA/CPRA: honra la señal Global Privacy Control como "Do Not Sell/Share" automáticamente.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Sin requisito legal específico.',
+    },
+    'us-none': {
+      label: 'Sin ley estatal de privacidad aplicable (resto de EEUU)',
+      why: 'No hay una ley general de privacidad de datos aplicable.',
+      mode: 'opt-in', modeNote: 'No es requisito legal, pero mantiene una configuración única y simple si el sitio tiene tráfico mixto.',
+      gpcDeny: 'marketing', gpcNote: 'Opcional.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Sugerido.',
+    },
+    unknown: {
+      label: 'Normativa no determinada',
+      why: 'Ante la duda sobre qué normativa aplica, el estándar más estricto (GDPR-style) es la opción segura por defecto.',
+      mode: 'opt-in', modeNote: 'Fallback recomendado.',
+      gpcDeny: 'marketing', gpcNote: 'Opcional pero recomendado.',
+      consentMode: 'both', expirationMonths: 6, expirationNote: 'Sugerido.',
+    },
+  };
+
+  const regionSelect = document.getElementById('region');
+  const regionExamples = document.getElementById('region-examples');
+  const overrideSelect = document.getElementById('regulation-override');
+  const ccpaRow = document.getElementById('ccpa-strict-row');
+  const ccpaCheckbox = document.getElementById('ccpa-strict');
+  const output = document.getElementById('output');
+
+  for (const r of REGIONS) {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = r.label;
+    regionSelect.appendChild(opt);
+  }
+
+  for (const [id, reg] of Object.entries(REGULATIONS)) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = reg.label;
+    overrideSelect.appendChild(opt);
+  }
+
+  function currentRegulationId() {
+    if (overrideSelect.value) return overrideSelect.value;
+    const region = REGIONS.find((r) => r.id === regionSelect.value);
+    return region ? region.regulationId : 'unknown';
+  }
+
+  function buildSnippet(mode, reg) {
+    return `<script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"><\/script>
+<script
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.0/dist/cookie-consent.min.js"
+  data-cc-mode="${mode}"
+  data-cc-expiration="${reg.expirationMonths}"
+  data-cc-revision="1"
+  data-cc-consent-mode="${reg.consentMode}"
+  data-cc-gpc-deny="${reg.gpcDeny}"
+  data-cc-debug="false"
+><\/script>`;
+  }
+
+  function render() {
+    const region = REGIONS.find((r) => r.id === regionSelect.value);
+    regionExamples.textContent = region && region.examples ? 'Ej: ' + region.examples : '';
+
+    const regId = currentRegulationId();
+    const reg = REGULATIONS[regId];
+
+    const isCcpa = regId === 'ccpa';
+    ccpaRow.hidden = !isCcpa;
+    if (!isCcpa) ccpaCheckbox.checked = false;
+
+    const useAlt = isCcpa && ccpaCheckbox.checked;
+    const mode = useAlt ? reg.modeAlt : reg.mode;
+    const modeNote = useAlt ? reg.modeAltNote : reg.modeNote;
+
+    output.innerHTML = `
+      <p><strong>Normativa aplicable:</strong> ${reg.label}</p>
+      <p>${reg.why}</p>
+      <table>
+        <tr><td>data-cc-mode</td><td><code>${mode}</code> — ${modeNote}</td></tr>
+        <tr><td>data-cc-gpc-deny</td><td><code>${reg.gpcDeny}</code> — ${reg.gpcNote}</td></tr>
+        <tr><td>data-cc-consent-mode</td><td><code>${reg.consentMode}</code></td></tr>
+        <tr><td>data-cc-expiration</td><td><code>${reg.expirationMonths}</code> meses (sugerido) — ${reg.expirationNote}</td></tr>
+      </table>
+      <p><strong>Snippet listo para copiar</strong> (revisá <a href="webflow.html">examples/webflow.html</a> por si las versiones pineadas cambiaron):</p>
+      <pre><code id="snippet">${buildSnippet(mode, reg).replace(/</g, '&lt;')}</code></pre>
+      <button id="copy-btn" type="button">Copiar snippet</button>
+    `;
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const text = buildSnippet(mode, reg);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+
+  regionSelect.addEventListener('change', () => { overrideSelect.value = ''; render(); });
+  overrideSelect.addEventListener('change', render);
+  ccpaCheckbox.addEventListener('change', render);
+
+  render();
+</script>
+</body>
+</html>

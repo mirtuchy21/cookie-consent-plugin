@@ -51,35 +51,20 @@
   <div id="log"></div>
 
 <script>
-  window.CookieConsentConfig = {
-    mode: 'opt-in',
-    revision: 1,
-    expiration: 6,
-    categories: {
-      necessary:   { readOnly: true },
-      preferences: { enabled: false },
-      analytics: { enabled: false, consentModeFields: ['analytics_storage'] },
-      marketing: { enabled: false, consentModeFields: ['ad_storage', 'ad_user_data', 'ad_personalization'] },
-    },
-    consentMode: {
-      enabled: true,
-      integration: 'both',
-      defaults: { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' },
-    },
-    gpc: { respect: true, categoryToDeny: 'marketing' },
-    logging: { endpoint: null },
-    locale: { default: 'es', autoDetect: 'html', strings: { es: {}, en: {} } },
-    debug: true,
-  };
-
   // Minimal gtag stub so consent-mode logging shows "gtag also called" path
   window.gtag = function () { console.log('%c[test] window.gtag called', 'color:blue', arguments); };
 </script>
 
 <!-- vanilla-cookieconsent engine (local copy for offline testing) -->
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
-<!-- Our adapter layer -->
-<script src="../dist/cookie-consent.min.js"></script>
+<!-- Our adapter layer — all config lives as attributes on this tag -->
+<script
+  src="../dist/cookie-consent.min.js"
+  data-cc-mode="opt-in"
+  data-cc-revision="1"
+  data-cc-expiration="6"
+  data-cc-debug="true"
+></script>
 
 <script>
   function refreshStatus() {

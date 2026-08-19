@@ -1,9 +1,12 @@
 <!--
   Cookie Consent Framework — Webflow install snippet
   ---------------------------------------------------
-  1) Paste the CONFIG block + the two <script> tags into
+  1) Paste the two <script> tags below into
      Site Settings → Custom Code → HEAD Code (not Footer), with no
-     defer/async, in the exact order below.
+     defer/async, in the exact order below. There is no separate JS config
+     object — every setting is an attribute on the second <script> tag, and
+     categories are discovered automatically from data-cc-category usage in
+     your markup (same model as Finsweet Cookie Consent's fs-cc contract).
   2) In the Designer, add the data-cc / data-cc-category attributes below
      (via the "Custom Attributes" panel) to your own banner/modal/buttons —
      this file just shows the contract, it is not meant to be pasted as HTML.
@@ -14,63 +17,23 @@
      See README.md → "Integración con Google Tag Manager" for the full example.
 -->
 
-<!-- 1. Your per-site configuration -->
-<script>
-  window.CookieConsentConfig = {
-    mode: 'opt-in',
-    revision: 1,
-    expiration: 6,
-
-    categories: {
-      necessary:   { readOnly: true },
-      preferences: { enabled: false },
-      analytics: {
-        enabled: false,
-        consentModeFields: ['analytics_storage'],
-        services: { ga4: {}, hotjar: {} },
-      },
-      marketing: {
-        enabled: false,
-        consentModeFields: ['ad_storage', 'ad_user_data', 'ad_personalization'],
-        services: { metaPixel: {}, googleAds: {}, linkedinInsight: {} },
-      },
-    },
-
-    consentMode: {
-      enabled: true,
-      integration: 'both',
-      defaults: {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'denied',
-      },
-    },
-
-    gpc: { respect: true, categoryToDeny: 'marketing' },
-
-    logging: { endpoint: null },
-
-    locale: {
-      default: 'es',
-      autoDetect: 'html',
-      strings: {
-        es: { openPreferences: 'Abrir preferencias de cookies', closeModal: 'Cerrar' },
-        en: { openPreferences: 'Open cookie preferences', closeModal: 'Close' },
-      },
-    },
-
-    debug: false,
-  };
-</script>
-
-<!-- 2. vanilla-cookieconsent engine (pin a version tag, never @latest) -->
+<!-- 1. vanilla-cookieconsent engine (pin a version tag, never @latest) -->
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
 
-<!-- 3. Your adapter layer (pin your own repo's release tag) -->
-<script src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.1.0/dist/cookie-consent.min.js"></script>
+<!-- 2. Your adapter layer (pin your own repo's release tag) — all settings
+        are attributes here. Everything below is optional; omit any
+        attribute to keep its default. -->
+<script
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.0/dist/cookie-consent.min.js"
+  data-cc-mode="opt-in"
+  data-cc-expiration="6"
+  data-cc-revision="1"
+  data-cc-consent-mode="both"
+  data-cc-gpc-deny="marketing"
+  data-cc-debug="false"
+></script>
 
-<!-- 4. OPTIONAL — only if this site uses GTM. Must come AFTER step 3. -->
+<!-- 3. OPTIONAL — only if this site uses GTM. Must come AFTER step 2. -->
 <!--
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -85,6 +48,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   ============================================================
   Attribute contract reference — build this markup visually in
   the Webflow Designer, then attach these as Custom Attributes.
+  Category names are whatever you type in data-cc-category — the
+  script discovers them from the markup, nothing to declare in JS.
+  "analytics" and "marketing" get their Consent Mode v2 field mapping
+  for free; any other category name needs data-cc-consent-fields if
+  it should also drive Consent Mode.
   ============================================================
 
   <div data-cc="banner">
@@ -128,4 +96,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <script type="text/plain" data-category="marketing">
     !function(f,b,e,v,n,t,s){...fbq init...}
   </script>
+
+  Custom category with its own Consent Mode fields (rare — most sites only
+  need "analytics" and "marketing", which work with no extra attribute):
+
+  <input type="checkbox" data-cc-category="ads_personalization"
+         data-cc-consent-fields="ad_personalization">
 -->

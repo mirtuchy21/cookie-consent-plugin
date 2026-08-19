@@ -5,10 +5,8 @@ const MAX_ENTRIES = 20;
  * Persists a consent event locally (always on — this is the GDPR accountability
  * minimum) and optionally forwards it to a client-owned endpoint.
  */
-export function logConsent(config, entry, logger) {
+export function logConsent(endpoint, entry, logger) {
   writeLocal(entry, logger);
-
-  const endpoint = config.logging && config.logging.endpoint;
   if (endpoint) postRemote(endpoint, entry, logger);
 }
 

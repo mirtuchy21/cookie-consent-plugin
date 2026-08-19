@@ -1,11 +1,26 @@
 import { createLogger } from './debug.js';
-import { resolveLocale } from './locale.js';
 import { applyDefaults, applyUpdate } from './consent-mode.js';
 import { logConsent } from './logging.js';
-import { init as initDomBinder } from './adapter/dom-binder.js';
+import { scanDom, bindInteractions } from './adapter/dom-binder.js';
 
-const config = window.CookieConsentConfig || {};
-const logger = createLogger(config.debug === true);
+// All configuration lives as attributes on this <script> tag — no separate
+// JS config object, matching the Finsweet Cookie Consent contract. Requires
+// this script to run synchronously (no defer/async), so document.currentScript
+// resolves correctly.
+const scriptEl = document.currentScript;
+const ds = (scriptEl && scriptEl.dataset) || {};
+
+const config = {
+  mode: ds.ccMode || 'opt-in',
+  expiration: ds.ccExpiration ? Number(ds.ccExpiration) : 6,
+  revision: ds.ccRevision ? Number(ds.ccRevision) : 0,
+  consentMode: ds.ccConsentMode || 'both', // 'gtm' | 'gtag' | 'both' | 'off'
+  gpcDeny: ds.ccGpcDeny !== undefined ? ds.ccGpcDeny : 'marketing', // category name to deny, or 'off'
+  loggingEndpoint: ds.ccLoggingEndpoint || null,
+  debug: ds.ccDebug === 'true',
+};
+
+const logger = createLogger(config.debug);
 
 // vanilla-cookieconsent is loaded separately (CDN <script> before this one) —
 // this layer never bundles it, so its version stays pinned per snippet install.
@@ -18,49 +33,49 @@ if (!CookieConsent) {
 }
 
 logger.group('init');
-logger.log('mode:', config.mode || 'opt-in', '| expiration (months):', config.expiration || 6, '| revision:', config.revision || 0);
-const { locale, strings } = resolveLocale(config, logger);
-window.CookieConsentStrings = strings; // exposed for Webflow/Framer a11y bindings (aria-label, etc.)
-
-const respectGpc = config.gpc && config.gpc.respect && navigator.globalPrivacyControl === true;
-if (respectGpc) {
-  logger.log(`Global Privacy Control detected — denying "${config.gpc.categoryToDeny}" by default`);
-}
-
-const ccCategories = {};
-for (const [name, def] of Object.entries(config.categories || {})) {
-  const forceDenied = respectGpc && name === config.gpc.categoryToDeny;
-  ccCategories[name] = {
-    readOnly: !!def.readOnly,
-    enabled: forceDenied ? false : !!def.enabled,
-    ...(def.services ? { services: def.services } : {}),
-  };
-}
+logger.log('mode:', config.mode, '| expiration (months):', config.expiration, '| revision:', config.revision);
 
 // Must happen synchronously, at script-parse time — before the GTM/gtag
 // snippet loads — so Consent Mode defaults are queued in dataLayer first.
 // This is why the installation snippet goes in <head>, not a deferred
 // footer script: GTM reads whatever is already in dataLayer on init.
-applyDefaults(config, logger);
+applyDefaults(config.consentMode, logger);
 logger.groupEnd();
 
-CookieConsent.run({
-  categories: ccCategories,
-  language: { default: locale, translations: { [locale]: {} } },
-  mode: config.mode || 'opt-in',
-  revision: config.revision || 0,
-  cookie: { expiresAfterDays: (config.expiration || 6) * 30 },
-  autoShow: false,
-  lazyHtmlGeneration: true,
-  manageScriptTags: true,
-  onFirstConsent: () => handleConsentChange('first-consent'),
-  onConsent: () => handleConsentChange('load'),
-  onChange: () => handleConsentChange('change'),
-}).then(() => {
-  // dom-binder needs data-cc elements to exist — safe to wait for those
-  // separately from the (already-synchronous) Consent Mode defaults above.
-  onDomReady(() => {
-    const binder = initDomBinder({ CookieConsent, config, logger });
+// Category names only exist once the markup is parsed — data-cc-category
+// on the actual banner/modal is the single source of truth (no JS list).
+onDomReady(() => {
+  const { byRole, categories } = scanDom(logger);
+
+  const gpcActive = config.gpcDeny !== 'off' && navigator.globalPrivacyControl === true;
+  if (gpcActive) {
+    logger.log(`Global Privacy Control detected — denying "${config.gpcDeny}" by default`);
+  }
+
+  const ccCategories = {};
+  for (const name of categories.names) {
+    const isNecessary = name === 'necessary';
+    const deniedByGpc = gpcActive && name === config.gpcDeny;
+    ccCategories[name] = {
+      readOnly: isNecessary,
+      enabled: isNecessary ? true : config.mode === 'opt-out' && !deniedByGpc,
+    };
+  }
+
+  CookieConsent.run({
+    categories: ccCategories,
+    language: { default: 'en', translations: { en: {} } },
+    mode: config.mode,
+    revision: config.revision,
+    cookie: { expiresAfterDays: config.expiration * 30 },
+    autoShow: false,
+    lazyHtmlGeneration: true,
+    manageScriptTags: true,
+    onFirstConsent: () => handleConsentChange('first-consent'),
+    onConsent: () => handleConsentChange('load'),
+    onChange: () => handleConsentChange('change'),
+  }).then(() => {
+    const binder = bindInteractions({ CookieConsent, byRole, logger });
 
     if (CookieConsent.validConsent()) {
       logger.log('valid stored consent found — banner suppressed');
@@ -68,29 +83,29 @@ CookieConsent.run({
       binder.showBanner();
     }
   });
+
+  function handleConsentChange(source) {
+    const prefs = CookieConsent.getUserPreferences();
+    const accepted = prefs.acceptedCategories;
+
+    logger.group(`consent ${source}`);
+    applyUpdate(categories.fields, accepted, config.consentMode, logger);
+
+    const entry = {
+      timestamp: new Date().toISOString(),
+      revision: config.revision,
+      source,
+      acceptedCategories: accepted,
+      rejectedCategories: prefs.rejectedCategories,
+    };
+    logConsent(config.loggingEndpoint, entry, logger);
+
+    document.dispatchEvent(new CustomEvent('cc:consent-updated', { detail: entry }));
+    logger.groupEnd();
+  }
 });
 
 function onDomReady(fn) {
   if (document.readyState !== 'loading') fn();
   else document.addEventListener('DOMContentLoaded', fn);
-}
-
-function handleConsentChange(source) {
-  const prefs = CookieConsent.getUserPreferences();
-  const accepted = prefs.acceptedCategories;
-
-  logger.group(`consent ${source}`);
-  applyUpdate(config, accepted, logger);
-
-  const entry = {
-    timestamp: new Date().toISOString(),
-    revision: config.revision || 0,
-    source,
-    acceptedCategories: accepted,
-    rejectedCategories: prefs.rejectedCategories,
-  };
-  logConsent(config, entry, logger);
-
-  document.dispatchEvent(new CustomEvent('cc:consent-updated', { detail: entry }));
-  logger.groupEnd();
 }
