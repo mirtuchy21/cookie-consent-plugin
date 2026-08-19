@@ -28,14 +28,14 @@ Dos `<script>` tags, sin objeto de configuración en JS aparte — ver [`example
 ```html
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
 <script
-  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.0/dist/cookie-consent.min.js"
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.1/dist/cookie-consent.min.js"
   data-cc-mode="opt-in"
 ></script>
 ```
 
 Con solo `data-cc-mode="opt-in"` (o directamente sin atributos, ya que es el default) alcanza para el caso GDPR estándar — el resto de los atributos son opcionales, ver [tabla de configuración](#atributos-de-configuración).
 
-Siempre apunta a un tag/release (`@v0.2.0`), nunca a `@latest` — evita romper producción con cambios futuros.
+Siempre apunta a un tag/release (`@v0.2.1`), nunca a `@latest` — evita romper producción con cambios futuros.
 
 **Sin `defer`/`async`, y en el `<head>`, en ese orden exacto.** Los defaults de Consent Mode v2 (`ad_storage: denied`, etc.) se escriben en `dataLayer` de forma síncrona apenas corre este bloque — si lo ponés en Footer Code o con `defer`, el navegador puede ejecutar el snippet de GTM (que suele ir en Head Code, sin defer) antes que este, y GTM arrancaría sin los defaults aplicados. La parte que sí depende del HTML de tu banner/modal (buscar los `data-cc`) espera automáticamente a que el DOM esté listo — no hace falta que esperes vos por eso.
 

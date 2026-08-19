@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.1] - 2026-08-19
+
+### Fixed
+- Banner/modal `show()`/`hide()` now control `display` directly via inline style instead of relying entirely on the platform to define what the `is-cc-visible` class does. Previously, with no CSS configured in Webflow/Framer, the banner/modal never actually appeared or hid — now it works out of the box with zero CSS setup; the class is still toggled in parallel as an optional hook for custom transitions.
+
 ## [0.2.0] - 2026-08-19
 
 ### Added
