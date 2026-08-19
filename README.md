@@ -2,7 +2,7 @@
 
 Capa propia, headless, de gestión de consentimiento de cookies para sitios Webflow y Framer, construida sobre [`vanilla-cookieconsent`](https://github.com/orestbida/cookieconsent) (orestbida, MIT). Gratuita de operar, sin límites por dominio, alojada en GitHub y distribuida vía jsDelivr.
 
-**Principio central: el script nunca inyecta HTML ni CSS propio.** Todo el diseño (banner, modal, botón flotante, textos, colores) vive 100% en Webflow/Framer. El script solo gestiona estado (consentimiento, categorías, expiración, Consent Mode v2, bloqueo de scripts) y comportamiento (mostrar/ocultar, guardar), enganchándose a un contrato de atributos `data-cc="..."` — el mismo modelo que usa Finsweet Cookie Consent con `fs-cc="..."`.
+**Principio central: el script nunca inyecta HTML ni diseño propio.** Todo el diseño (banner, modal, botón flotante, textos, colores, layout) vive 100% en Webflow/Framer. El script solo gestiona estado (consentimiento, categorías, expiración, Consent Mode v2, bloqueo de scripts) y comportamiento — incluyendo mostrar/ocultar banner y modal, que controla directamente (ver [mecánica de visibilidad](#contrato-de-atributos)) para que funcione sin configurar nada de CSS en la plataforma — enganchándose a un contrato de atributos `data-cc="..."` — el mismo modelo que usa Finsweet Cookie Consent con `fs-cc="..."`.
 
 ## Instalación en Webflow (< 5 min)
 
@@ -10,14 +10,14 @@ Capa propia, headless, de gestión de consentimiento de cookies para sitios Webf
 2. En el panel **Custom Attributes** de cada elemento, agrega los atributos del [contrato](#contrato-de-atributos) (`data-cc="banner"`, `data-cc="allow-all"`, `data-cc-category="analytics"`, etc.). No hay objeto de configuración en JS: las categorías se descubren automáticamente a partir de los `data-cc-category` que uses en el HTML.
 3. Ve a **Site Settings → Custom Code → Head Code** (no Footer) y pega el bloque de instalación completo de [`examples/webflow.html`](examples/webflow.html): el `<script>` de vanilla-cookieconsent y el `<script>` de este framework (con tus ajustes como atributos, ver [tabla de atributos de configuración](#atributos-de-configuración)) — en ese orden, **sin `defer`/`async`**, y **antes** que el snippet de Google Tag Manager si usás GTM (ver [Integración con Google Tag Manager](#integración-con-google-tag-manager)).
 4. Para bloquear scripts de terceros hasta obtener consentimiento, cambia su `type="text/javascript"` por `type="text/plain" data-category="analytics"` (o `marketing`, etc.) — ver ejemplo abajo.
-5. Publica. La visibilidad del banner/modal la controla la clase `is-cc-visible` que el script agrega/quita — defínela en Webflow como una combo-class con la regla de `display`.
+5. Publica. El script controla el `display` de banner y modal directamente — no hace falta definir nada de CSS/combo-class en Webflow para que se muestren u oculten. Opcional: si en algún momento querés animar la apertura/cierre con Webflow Interactions, el script también agrega/quita la clase `is-cc-visible` en paralelo como hook.
 
 ## Instalación en Framer (< 5 min)
 
 1. Importa los Code Components de [`examples/framer/`](examples/framer) a tu proyecto (o cópialos como componentes propios).
 2. Envuelve tus botones ya diseñados con `CCTrigger` (elige el rol: `allow-all`, `open-preferences`, etc.) y tus checkboxes con `CCCategoryToggle` (elige la categoría). Envuelve los contenedores raíz del banner y del modal con `CCBanner` / `CCModal`.
 3. En **Site Settings → Custom Code**, pega el mismo bloque de configuración + los dos `<script>` que en Webflow.
-4. Controla la visibilidad con un Variant/estado condicional ligado a la clase `is-cc-visible` (o un Code Override que la observe).
+4. No hace falta configurar visibilidad: el script controla el `display` directamente. Opcional: si querés animar la apertura/cierre, ligá un Variant/Code Override a la clase `is-cc-visible` que el script también agrega/quita en paralelo.
 
 Alternativa sin wrappers: un Code Override por capa que setea el atributo en `onMount`, si prefieres no tocar el árbol de capas.
 
@@ -53,7 +53,7 @@ Siempre apunta a un tag/release (`@v0.2.0`), nunca a `@latest` — evita romper 
 | `data-cc-category="analytics"` (o el nombre que quieras — `marketing`, `preferences`, `necessary`, o uno propio) | Checkbox/switch dentro del modal | Registra la categoría (el script la descubre así, no hay que declararla en JS), refleja el estado guardado al abrir, y su valor se lee al guardar |
 | `data-cc-consent-fields="ad_storage,ad_user_data"` | Mismo elemento que `data-cc-category` | Solo para categorías con nombre propio: qué campos de Consent Mode v2 controla. `analytics` y `marketing` ya traen mapeo por defecto, no lo necesitan. |
 
-Mecánica de visibilidad: el script solo agrega/quita la clase `is-cc-visible` sobre `data-cc="banner"`/`data-cc="modal"` — nunca aplica `display` por sí mismo. También dispara eventos en `document`: `cc:show`, `cc:hide`, `cc:consent-updated`.
+Mecánica de visibilidad: el script controla el `display` de `data-cc="banner"`/`data-cc="modal"` directamente — funciona con cero configuración de CSS en Webflow/Framer. Al ocultar fuerza `display: none`; al mostrar simplemente lo saca (el layout que ya tenga el elemento, block/flex/grid, vuelve a aplicar solo). También agrega/quita la clase `is-cc-visible` en paralelo, como hook opcional por si en algún momento querés animar la apertura/cierre con Webflow Interactions — nunca es lo único que controla si el elemento se ve. También dispara eventos en `document`: `cc:show`, `cc:hide`, `cc:consent-updated`.
 
 `necessary` es una categoría especial: siempre existe (aunque no le pongas un checkbox), siempre está activa y no es desactivable — no hace falta declararla en ningún lado.
 

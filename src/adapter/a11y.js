@@ -40,11 +40,15 @@ function onClickOutside(container, onOutside) {
 }
 
 /**
- * Reveals an element by toggling the shared visibility class only — the
- * script never sets display/CSS itself, that's the platform's job.
+ * Reveals an element. Visibility is enforced directly (inline `display`),
+ * so show/hide works with zero CSS setup on the platform side — the
+ * `visibleClass` is still toggled alongside it purely as an optional hook
+ * for custom Webflow/Framer transitions, it's never the only thing
+ * controlling whether the element is visible.
  */
 export function show(el, { visibleClass, trapFocusEnabled, onEscapeOrOutside }) {
   lastFocusedEl = document.activeElement;
+  el.style.removeProperty('display');
   el.classList.add(visibleClass);
   el.setAttribute('aria-hidden', 'false');
 
@@ -65,6 +69,7 @@ export function show(el, { visibleClass, trapFocusEnabled, onEscapeOrOutside }) 
 }
 
 export function hide(el, { visibleClass }) {
+  el.style.display = 'none';
   el.classList.remove(visibleClass);
   el.setAttribute('aria-hidden', 'true');
 

@@ -106,6 +106,12 @@ export function bindInteractions({ CookieConsent, byRole, logger }) {
   const banner = byRole.banner && byRole.banner[0];
   const modal = byRole.modal && byRole.modal[0];
 
+  // Both start hidden regardless of platform CSS — showBanner() is only
+  // called afterwards when there's no valid consent yet, and the modal
+  // never auto-opens, so neither has another chance to be hidden initially.
+  if (banner) banner.style.display = 'none';
+  if (modal) modal.style.display = 'none';
+
   const openModal = () => {
     if (!modal) return;
     reflectCategoryState(modal, CookieConsent);
