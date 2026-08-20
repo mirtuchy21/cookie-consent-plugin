@@ -707,6 +707,18 @@
                 <td><span class="el-badge">mismo input</span></td>
                 <td>Solo si el nombre no es <code>analytics</code>/<code>marketing</code></td>
               </tr>
+
+              <tr class="group-row"><td colspan="3">Embeds</td></tr>
+              <tr>
+                <td><span class="tag-code">(nada)</span></td>
+                <td><span class="el-badge">iframe</span></td>
+                <td>YouTube/Vimeo/Maps/etc. se auto-bloquean por dominio, sin atributos</td>
+              </tr>
+              <tr>
+                <td><span class="tag-code">data-cc-embed-src="…"</span></td>
+                <td><span class="el-badge">iframe</span></td>
+                <td>Fallback manual — en vez de <code>src</code>, para dominios no listados</td>
+              </tr>
             </tbody>
           </table>
 
@@ -742,6 +754,25 @@
                 <pre><code class="example-code"></code></pre>
               </div>
               <p class="example-note"><span class="no-block">nunca bloquear</span> el <code>&lt;script&gt;</code> de GTM en sí — siempre carga. Es GTM quien, tag por tag, decide si dispara según lo que le llega acá en <code>dataLayer</code>.</p>
+            </div>
+          </div>
+
+          <h3 class="section-label">Bloqueo de embeds de terceros</h3>
+          <p class="arch-intro">Un <code>&lt;iframe&gt;</code> no se puede bloquear con <code>type="text/plain"</code> — el navegador lo carga apenas lo parsea. Por eso YouTube/Vimeo/Maps se detectan y bloquean solos por dominio; el atributo manual es solo un respaldo.</p>
+
+          <div class="example-grid">
+            <div class="example-card" data-example="embed">
+              <div class="example-head">
+                <h4>YouTube — detección automática, sin atributos</h4>
+                <div class="mini-toggle" role="tablist">
+                  <button type="button" class="mini-toggle-btn" data-state="before" aria-selected="true">Sin aceptar</button>
+                  <button type="button" class="mini-toggle-btn" data-state="after" aria-selected="false">Aceptado</button>
+                </div>
+              </div>
+              <div class="code-block example-pre-wrap">
+                <pre><code class="example-code"></code></pre>
+              </div>
+              <p class="example-note">Cero atributos — el dominio <code>youtube.com</code> ya está en la lista conocida. Si preferís no depender del detector (o el dominio no está listado), usá <code>data-cc-embed-src</code> en vez de <code>src</code> a mano.</p>
             </div>
           </div>
         </div>
@@ -940,7 +971,7 @@
   function buildSnippet(mode, reg) {
     return `<script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"><\/script>
 <script
-  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.1/dist/cookie-consent.min.js"
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.3.0/dist/cookie-consent.min.js"
   data-cc-mode="${mode}"
   data-cc-expiration="${reg.expirationMonths}"
   data-cc-revision="1"
@@ -1091,6 +1122,18 @@ dataLayer.push(['consent', 'update', {
 
 <!-- El tag de GA4 DENTRO de GTM dispara porque tiene
      "Additional Consent Checks: analytics_storage" configurado -->`,
+    },
+    embed: {
+      before: `<!-- Tal cual lo arma el widget de video de Webflow —
+     vos no agregaste ningún atributo data-cc-* -->
+<iframe src="https://www.youtube.com/embed/VIDEO_ID"></iframe>
+
+<!-- youtube.com está en la lista de dominios conocidos:
+     el framework le saca el "src" solo, categoría "marketing" -->
+<iframe></iframe>`,
+      after: `<!-- El visitante aceptó "marketing" (o "allow-all") -->
+<iframe src="https://www.youtube.com/embed/VIDEO_ID"></iframe>
+<!-- ✓ src repuesto automáticamente -->`,
     },
   };
 

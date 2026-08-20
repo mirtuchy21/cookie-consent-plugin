@@ -2,6 +2,7 @@ import { createLogger } from './debug.js';
 import { applyDefaults, applyUpdate } from './consent-mode.js';
 import { logConsent } from './logging.js';
 import { scanDom, bindInteractions } from './adapter/dom-binder.js';
+import { initEmbeds, matchesKnownEmbedDomain } from './adapter/embeds.js';
 
 // All configuration lives as attributes on this <script> tag — no separate
 // JS config object, matching the Finsweet Cookie Consent contract. Requires
@@ -47,6 +48,16 @@ logger.groupEnd();
 onDomReady(() => {
   const { byRole, categories } = scanDom(logger);
 
+  // An iframe pointing at a known embed provider (YouTube, Vimeo, etc.) with
+  // no explicit data-cc-category implicitly needs "marketing" registered —
+  // otherwise embeds.js would have nothing to unblock it into once accepted.
+  const hasAutoDetectableEmbed = Array.from(document.querySelectorAll('iframe[src]')).some(
+    (el) => !el.hasAttribute('data-cc-category') && matchesKnownEmbedDomain(el.getAttribute('src'))
+  );
+  if (hasAutoDetectableEmbed && !categories.names.includes('marketing')) {
+    categories.names.push('marketing');
+  }
+
   const gpcActive = config.gpcDeny !== 'off' && navigator.globalPrivacyControl === true;
   if (gpcActive) {
     logger.log(`Global Privacy Control detected — denying "${config.gpcDeny}" by default`);
@@ -76,6 +87,7 @@ onDomReady(() => {
     onChange: () => handleConsentChange('change'),
   }).then(() => {
     const binder = bindInteractions({ CookieConsent, byRole, logger });
+    initEmbeds({ CookieConsent, logger });
 
     if (CookieConsent.validConsent()) {
       logger.log('valid stored consent found — banner suppressed');

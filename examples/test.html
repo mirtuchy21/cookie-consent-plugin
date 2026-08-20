@@ -48,6 +48,12 @@
 
   <button data-cc="open-preferences" title="Cookie preferences">🍪</button>
 
+  <!-- Embed blocking: auto-detected (known domain, zero data-cc-* attributes) -->
+  <iframe id="embed-auto" src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="200" height="113" title="auto-detected embed test"></iframe>
+
+  <!-- Embed blocking: manual fallback (data-cc-embed-src instead of src) -->
+  <iframe id="embed-manual" data-cc-category="marketing" data-cc-embed-src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="200" height="113" title="manual embed test"></iframe>
+
   <div id="log"></div>
 
 <script>

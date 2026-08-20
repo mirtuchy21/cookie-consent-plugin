@@ -28,14 +28,14 @@ Dos `<script>` tags, sin objeto de configuración en JS aparte — ver [`example
 ```html
 <script src="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
 <script
-  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.1/dist/cookie-consent.min.js"
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.3.0/dist/cookie-consent.min.js"
   data-cc-mode="opt-in"
 ></script>
 ```
 
 Con solo `data-cc-mode="opt-in"` (o directamente sin atributos, ya que es el default) alcanza para el caso GDPR estándar — el resto de los atributos son opcionales, ver [tabla de configuración](#atributos-de-configuración).
 
-Siempre apunta a un tag/release (`@v0.2.1`), nunca a `@latest` — evita romper producción con cambios futuros.
+Siempre apunta a un tag/release (`@v0.3.0`), nunca a `@latest` — evita romper producción con cambios futuros.
 
 **Sin `defer`/`async`, y en el `<head>`, en ese orden exacto.** Los defaults de Consent Mode v2 (`ad_storage: denied`, etc.) se escriben en `dataLayer` de forma síncrona apenas corre este bloque — si lo ponés en Footer Code o con `defer`, el navegador puede ejecutar el snippet de GTM (que suele ir en Head Code, sin defer) antes que este, y GTM arrancaría sin los defaults aplicados. La parte que sí depende del HTML de tu banner/modal (buscar los `data-cc`) espera automáticamente a que el DOM esté listo — no hace falta que esperes vos por eso.
 
@@ -52,6 +52,7 @@ Siempre apunta a un tag/release (`@v0.2.1`), nunca a `@latest` — evita romper 
 | `data-cc="close-modal"` | Botón cerrar del modal | Cierra el modal sin modificar el consentimiento guardado |
 | `data-cc-category="analytics"` (o el nombre que quieras — `marketing`, `preferences`, `necessary`, o uno propio) | Checkbox/switch dentro del modal | Registra la categoría (el script la descubre así, no hay que declararla en JS), refleja el estado guardado al abrir, y su valor se lee al guardar |
 | `data-cc-consent-fields="ad_storage,ad_user_data"` | Mismo elemento que `data-cc-category` | Solo para categorías con nombre propio: qué campos de Consent Mode v2 controla. `analytics` y `marketing` ya traen mapeo por defecto, no lo necesitan. |
+| `data-cc-embed-src="https://..."` | `<iframe>` (en vez de `src` directo) | Bloquea el embed hasta que se acepte su categoría (default `marketing`, o la que declares con `data-cc-category` en el mismo elemento) — ver [Bloqueo de embeds de terceros](#bloqueo-de-embeds-de-terceros-youtube-vimeo-google-maps). Solo hace falta para dominios fuera de la lista automática o para HTML estático puro. |
 
 Mecánica de visibilidad: el script controla el `display` de `data-cc="banner"`/`data-cc="modal"` directamente — funciona con cero configuración de CSS en Webflow/Framer. Al ocultar fuerza `display: none`; al mostrar simplemente lo saca (el layout que ya tenga el elemento, block/flex/grid, vuelve a aplicar solo). También agrega/quita la clase `is-cc-visible` en paralelo, como hook opcional por si en algún momento querés animar la apertura/cierre con Webflow Interactions — nunca es lo único que controla si el elemento se ve. También dispara eventos en `document`: `cc:show`, `cc:hide`, `cc:consent-updated`.
 
@@ -73,6 +74,35 @@ Mecánica de visibilidad: el script controla el `display` de `data-cc="banner"`/
   fbq('track', 'PageView');
 </script>
 ```
+
+## Bloqueo de embeds de terceros (YouTube, Vimeo, Google Maps...)
+
+Un `<iframe>` no se puede bloquear con el mismo patrón `type="text/plain"` de los scripts — el navegador dispara la carga del iframe apenas lo parsea, así que necesita su propio mecanismo. Este framework tiene dos capas:
+
+**1. Automática — no requiere ningún atributo.** Si el `src` del iframe apunta a un dominio conocido, se bloquea solo (categoría implícita `marketing`) hasta que se acepte:
+
+```
+youtube.com, youtube-nocookie.com, youtu.be, vimeo.com, player.vimeo.com,
+google.com/maps, maps.google.com, open.spotify.com, soundcloud.com,
+instagram.com, facebook.com/plugins, twitter.com, x.com, tiktok.com
+```
+
+Cubre el caso más común en Webflow: el propio widget nativo de video (YouTube/Vimeo) suele armar su `<iframe>` sin que vos toques nada — el detector lo encuentra y lo bloquea sin configuración.
+
+**2. Manual — `data-cc-embed-src`, como red de seguridad.** Para dominios fuera de la lista, o si preferís no depender del detector automático:
+
+```html
+<!-- Antes -->
+<iframe src="https://www.youtube.com/embed/VIDEO_ID"></iframe>
+
+<!-- Después: bloqueado hasta que se acepte "marketing" -->
+<iframe data-cc-embed-src="https://www.youtube.com/embed/VIDEO_ID"></iframe>
+
+<!-- Con categoría propia en vez del default "marketing" -->
+<iframe data-cc-category="maps" data-cc-embed-src="https://www.google.com/maps/embed?..."></iframe>
+```
+
+**Límite honesto, no exclusivo de este framework:** si el `<iframe>` está escrito como HTML estático puro (por ejemplo, pegado con el elemento "Embed" de código de Webflow) y el navegador ya empezó a cargarlo antes de que el script corra, ni la detección automática ni ninguna herramienta sin servidor propio (Cookiebot necesita un backend que escanea tu sitio; Finsweet Cookie Consent — la referencia de este proyecto — resuelve esto exactamente igual, con su propio atributo manual `fs-cc-src`) puede garantizar ganarle esa carrera al 100%. Para ese caso puntual, usá siempre `data-cc-embed-src` en vez de `src` desde el vamos.
 
 ## Atributos de configuración
 
@@ -155,6 +185,18 @@ Actívalo con `data-cc-debug="true"` en el `<script>`. Todo el output va por `co
 Para una calculadora interactiva que arma el snippet exacto según región/normativa, ver [`examples/compliance-wizard.html`](examples/compliance-wizard.html).
 
 Este framework provee los mecanismos (opt-in real, bloqueo de scripts, GPC, log, expiración/revisión); la redacción legal de las políticas y el copy del banner siguen siendo responsabilidad de cada proyecto/cliente.
+
+## Cumplimiento ante escáneres automáticos
+
+Herramientas como [ConsentPro](https://consentpro.com), Cookiebot Scan o similares auditan un sitio publicado y chequean, en esencia, tres cosas. Esto es lo que este framework hace por cada una:
+
+| Chequeo | Cómo lo cumplimos |
+|---|---|
+| **Ningún script/cookie/`localStorage` de tracking antes del consentimiento** | El bloqueo de Consent Mode v2 se escribe en `dataLayer` de forma síncrona al cargar (antes que GTM). Nuestro propio log de consentimiento (`localStorage`) solo se escribe *después* de una decisión — nunca antes, ver [Debug Mode](#debug-mode) para confirmarlo en consola. |
+| **Embeds (YouTube/Vimeo especialmente) sin cargar antes del consentimiento** | Bloqueo automático por dominio conocido + `data-cc-embed-src` manual como red de seguridad — ver [Bloqueo de embeds de terceros](#bloqueo-de-embeds-de-terceros-youtube-vimeo-google-maps). |
+| **CMP detectable** (para que el escáner sepa que el sitio *tiene* un gestor de consentimiento, no que simplemente no trackea nada) | Cargamos el `cookieconsent.umd.js` real de vanilla-cookieconsent sin modificar, con su nombre de cookie por defecto (`cc_cookie`) intacto — cualquier escáner que ya reconozca esa librería (ampliamente usada) va a detectarla. |
+
+Ningún escáner reemplaza la revisión manual de tu implementación puntual — confirmá igual que cada script/embed de terceros en tu sitio esté efectivamente marcado con su categoría correspondiente.
 
 ## Solución de problemas
 

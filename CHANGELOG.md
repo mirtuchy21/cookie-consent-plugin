@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-08-20
+
+### Added
+- Third-party iframe embed blocking (YouTube, Vimeo, Google Maps, Spotify, SoundCloud, Instagram/Facebook, Twitter/X, TikTok) — `src/adapter/embeds.js`. Auto-detects known embed domains and blocks them with zero attributes needed (`MutationObserver`-based, best effort for iframes present in raw static HTML — see README for the honest race-condition caveat). `data-cc-embed-src` remains available as a manual fallback (mirrors Finsweet Cookie Consent's `fs-cc-src`) for domains outside the built-in list.
+- README: "Cumplimiento ante escáneres automáticos" section documenting how the framework satisfies automated cookie-consent scanners (ConsentPro and similar) — script blocking, embed blocking, CMP detectability.
+- Compliance wizard (`examples/compliance-wizard.html`): new "Embeds" row in the attribute table and a third interactive before/after example alongside GA4/GTM.
+
 ## [0.2.1] - 2026-08-19
 
 ### Fixed

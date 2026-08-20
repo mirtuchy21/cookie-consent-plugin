@@ -24,7 +24,7 @@
         are attributes here. Everything below is optional; omit any
         attribute to keep its default. -->
 <script
-  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.2.1/dist/cookie-consent.min.js"
+  src="https://cdn.jsdelivr.net/gh/mirtuchy21/cookie-consent-plugin@v0.3.0/dist/cookie-consent.min.js"
   data-cc-mode="opt-in"
   data-cc-expiration="6"
   data-cc-revision="1"
@@ -102,4 +102,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
   <input type="checkbox" data-cc-category="ads_personalization"
          data-cc-consent-fields="ad_personalization">
+
+  Blocked third-party embeds (YouTube, Vimeo, Google Maps, etc.):
+  Known-domain iframes block THEMSELVES automatically, zero attributes needed —
+  this is only for domains outside that list, or for the rare case of an
+  iframe pasted as pure static HTML (a raw Embed element in Webflow) where
+  the automatic detector can't reliably win the race against the browser's
+  own parser. See README.md → "Bloqueo de embeds de terceros" for the list
+  of auto-detected domains and why the manual fallback exists.
+
+  <iframe data-cc-embed-src="https://www.youtube.com/embed/VIDEO_ID"></iframe>
+
+  <!-- with its own category instead of the "marketing" default -->
+  <iframe data-cc-category="maps" data-cc-embed-src="https://www.google.com/maps/embed?..."></iframe>
 -->
